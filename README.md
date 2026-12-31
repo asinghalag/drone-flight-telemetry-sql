@@ -83,4 +83,16 @@ These are illustrative thresholds for synthetic data, not validated safety limit
 
 The dataset represents one synthetic flight; the generator is not a physics-based flight simulator. The pipeline is designed for exploration of SQL analytics. Future work includes ingestion of real flight logs, multi-flight storage, reproducible seeds, statistical anomaly detection, interactive charts and automated tests.
 
+## Example run
+
+A local in-memory SQLite smoke check produced the following counts from the current generator and executed the dashboard and anomaly queries successfully.
+
+| Metric | Observed |
+| --- | ---: |
+| Samples | 140 |
+| High-tilt rows | 3 |
+| High-RPM rows | 1 |
+
+Other measurements vary because random sampling is used. This is a focused smoke check, not a validation of physical flight dynamics.
+
 [Engineering portfolio](https://asinghalag.github.io/)
