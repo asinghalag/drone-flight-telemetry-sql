@@ -1,285 +1,86 @@
-# Drone Flight Telemetry Analysis
+# Drone Flight Telemetry Analytics
 
-### Python + SQL Telemetry Pipeline Simulation
+**Python · SQLite · Robotics telemetry**
 
-![Python](https://img.shields.io/badge/Python-3.x-blue)
-![SQL](https://img.shields.io/badge/Database-SQLite-green)
-![Telemetry](https://img.shields.io/badge/Domain-Robotics-orange)
-![Status](https://img.shields.io/badge/Project-Complete-success)
+An end-to-end analytical workflow that generates a synthetic UAV flight, records samples in a relational database, and extracts flight metrics, phase-specific trends and threshold-based anomaly indicators.
 
----
+## Data pipeline
 
-# Project Overview
-
-In this project I explored how robotic systems store and analyze
-telemetry data generated during operation.
-
-Modern drones produce continuous flight logs containing information such
-as altitude, battery status, motor performance, and orientation.
-Engineers analyze this telemetry to understand system performance and
-detect abnormal events.
-
-To better understand this workflow, I built a small telemetry pipeline
-that:
-
-• simulates a drone flight\
-• logs telemetry into a SQL database\
-• performs SQL-based analytics on the flight data\
-• detects abnormal system behavior\
-• generates automated reports and dashboards
-
-The project combines **Python scripting, relational databases, and
-robotics telemetry concepts**.
-
----
-
-# Simulated Drone Flight
-
-The simulator generates a full drone flight consisting of five phases:
-
-Phase Description
-
----
-
-Takeoff Initial lift
-Climb Gain altitude
-Cruise Stable flight
-Descent Controlled drop
-Landing Final touchdown
-
-Each simulated second generates telemetry including:
-
-• altitude\
-• battery percentage\
-• motor RPM\
-• pitch / roll / yaw orientation\
-• GPS position\
-• flight phase
-
-Total telemetry rows generated:
-
-    140 rows
-
----
-
-# SQL Analytics
-
-Several SQL queries analyze the simulated flight data.
-
-### Maximum altitude reached
-
-```sql
-SELECT MAX(altitude_m)
-FROM flight_logs;
+```mermaid
+flowchart TD
+    A["Synthetic flight in Python"] --> B["SQLite flight_logs"]
+    B --> C["SQL queries and anomaly checks"]
+    C --> D["Terminal dashboard"]
+    C --> E["Text report"]
+    B --> F["ASCII altitude profile"]
 ```
 
-### Detect abnormal tilt
+The generator writes **140 samples at one-second intervals** across five simulated phases.
 
-```sql
-SELECT timestamp_seconds, pitch_deg, roll_deg
-FROM flight_logs
-WHERE ABS(pitch_deg) > 8 OR ABS(roll_deg) > 8;
+| Phase | Samples | Model behavior |
+| --- | ---: | --- |
+| Takeoff | 20 | Initial lift |
+| Climb | 30 | Altitude gain |
+| Cruise | 40 | Small altitude variations |
+| Descent | 30 | Altitude reduction |
+| Landing | 20 | Final approach and battery drain |
+
+Each record contains a timestamp, phase, altitude, battery percentage, pitch/roll/yaw, motor RPM and synthetic GPS coordinates. Indexes cover timestamp, phase, battery and motor RPM.
+
+## Reproduce the workflow
+
+Requires Python 3.10+ with its standard library; no external packages. Run these commands from the repository root:
+
+```bash
+python src/setup_db.py
+python src/generate_date.py
+python src/dashboard.py
+python src/ascii_plot.py
+python src/report.py
 ```
 
-### Average motor RPM by flight phase
+The generator replaces the existing flight rows on each run. Randomized telemetry varies between runs. The generated report is written to `data/flight_report.txt`.
+
+## Analysis examples
 
 ```sql
-SELECT phase, AVG(motor_rpm)
+SELECT phase, AVG(motor_rpm) AS average_rpm
 FROM flight_logs
 GROUP BY phase;
 ```
 
-### Time-window flight analysis
-
 ```sql
-SELECT
-CAST(timestamp_seconds / 20 AS INTEGER) AS time_bucket,
-AVG(altitude_m)
+SELECT timestamp_seconds, phase, pitch_deg, roll_deg
 FROM flight_logs
-GROUP BY time_bucket;
+WHERE ABS(pitch_deg) > 8 OR ABS(roll_deg) > 8;
 ```
 
----
+| Indicator | Demonstration threshold |
+| --- | --- |
+| High tilt | Absolute pitch or roll > 8° |
+| High RPM | Motor RPM > 4,200 |
+| Low battery | Battery < 85% |
 
-# Anomaly Detection
+These are illustrative thresholds for synthetic data, not validated safety limits for real aircraft.
 
-The simulator injects several abnormal events to demonstrate telemetry
-monitoring.
+## Repository guide
 
-Examples include:
+| File | Responsibility |
+| --- | --- |
+| [setup_db.py](src/setup_db.py) | Schema and indexes |
+| [generate_date.py](src/generate_date.py) | Synthetic flight and injected events |
+| [basic_queries.py](src/basic_queries.py) | Summary statistics |
+| [grouped_queries.py](src/grouped_queries.py) | Grouped SQL analysis |
+| [phase_queries.py](src/phase_queries.py) | Phase-specific analysis |
+| [event_queries.py](src/event_queries.py) | Event analysis |
+| [anamaly_queries.py](src/anamaly_queries.py) | Threshold-based anomaly queries |
+| [check_indexes.py](src/check_indexes.py) | Inspect indexes |
+| [dashboard.py](src/dashboard.py) | Terminal dashboard |
+| [ascii_plot.py](src/ascii_plot.py) | Altitude visualization |
+| [report.py](src/report.py) | Text report |
 
-• sudden tilt disturbance\
-• motor RPM spike\
-• accelerated battery drain near landing
+## Scope and next steps
 
-SQL queries detect these anomalies and summarize their frequency.
+The dataset represents one synthetic flight; the generator is not a physics-based flight simulator. The pipeline is designed for exploration of SQL analytics. Future work includes ingestion of real flight logs, multi-flight storage, reproducible seeds, statistical anomaly detection, interactive charts and automated tests.
 
----
-
-# Terminal Dashboard
-
-The project includes a simple terminal telemetry dashboard.
-
-Run:
-
-```bash
-python src/dashboard.py
-```
-
-Example output:
-
-    DRONE FLIGHT TERMINAL DASHBOARD
-
-    Total telemetry rows : 140
-    Flight duration      : 140 seconds
-    Maximum altitude     : 15.2 m
-    Minimum battery      : 84.9 %
-    Average motor RPM    : 3215
-
-    High tilt events     : 3
-    High RPM events      : 1
-    Low battery warnings : 9
-
----
-
-# Automated Flight Report
-
-Generate a structured flight summary:
-
-```bash
-python src/report.py
-```
-
-Output file:
-
-    data/flight_report.txt
-
-The report summarizes:
-
-• flight duration\
-• altitude statistics\
-• anomaly counts\
-• phase-based performance metrics
-
----
-
-# Database Optimization
-
-Indexes were added to improve query performance.
-
-```sql
-CREATE INDEX idx_flight_logs_timestamp
-ON flight_logs(timestamp_seconds);
-
-CREATE INDEX idx_flight_logs_phase
-ON flight_logs(phase);
-
-CREATE INDEX idx_flight_logs_battery
-ON flight_logs(battery_percent);
-
-CREATE INDEX idx_flight_logs_motor_rpm
-ON flight_logs(motor_rpm);
-```
-
----
-
-# Project Structure
-
-    drone-flight-telemetry-sql
-
-    src/
-      setup_db.py
-      generate_data.py
-      basic_queries.py
-      event_queries.py
-      grouped_queries.py
-      phase_queries.py
-      anomaly_queries.py
-      dashboard.py
-      report.py
-      ascii_plot.py
-
-    data/
-      drone_flight.db
-      flight_report.txt
-
-    README.md
-
----
-
-# How To Run The Project
-
-### Create database
-
-```bash
-python src/setup_db.py
-```
-
-### Generate simulated telemetry
-
-```bash
-python src/generate_data.py
-```
-
-### Launch telemetry dashboard
-
-```bash
-python src/dashboard.py
-```
-
-### Generate flight report
-
-```bash
-python src/report.py
-```
-
----
-
-# What I Learned
-
-Through this project I explored how telemetry pipelines in robotics
-systems are designed and analyzed.
-
-Key takeaways include:
-
-• designing relational schemas for telemetry logs\
-• writing analytical SQL queries for system monitoring\
-• detecting anomalies using threshold queries\
-• optimizing databases with indexing\
-• building Python scripts that orchestrate data generation and analysis
-
-This project helped me better understand how **robotic systems combine
-software, data pipelines, and analytics to monitor real-world
-operations**.
-
----
-
-# Future Improvements
-
-Potential next steps include:
-
-• ingest real drone telemetry logs\
-• add real-time plotting using matplotlib\
-• build a web-based telemetry dashboard\
-• support multiple flights in the same database\
-• implement streaming telemetry simulation
-
----
-
-# Resume Description
-
-Designed and implemented a drone telemetry analysis pipeline using
-Python and SQLite. Simulated flight data, stored telemetry in a
-relational database, and developed SQL-based analytics for anomaly
-detection, phase analysis, and automated reporting.
-
----
-
-# Skills Demonstrated
-
-Python\
-SQL / SQLite\
-Telemetry simulation\
-Data analysis pipelines\
-Database indexing\
-System monitoring concepts
+[Engineering portfolio](https://asinghalag.github.io/)
