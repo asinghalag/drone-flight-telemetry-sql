@@ -33,7 +33,7 @@ Requires Python 3.10+ with its standard library; no external packages. Run these
 
 ```bash
 python src/setup_db.py
-python src/generate_date.py
+python src/generate_data.py
 python src/dashboard.py
 python src/ascii_plot.py
 python src/report.py
@@ -68,12 +68,12 @@ These are illustrative thresholds for synthetic data, not validated safety limit
 | File | Responsibility |
 | --- | --- |
 | [setup_db.py](src/setup_db.py) | Schema and indexes |
-| [generate_date.py](src/generate_date.py) | Synthetic flight and injected events |
+| [generate_data.py](src/generate_data.py) | Synthetic flight and injected events |
 | [basic_queries.py](src/basic_queries.py) | Summary statistics |
 | [grouped_queries.py](src/grouped_queries.py) | Grouped SQL analysis |
 | [phase_queries.py](src/phase_queries.py) | Phase-specific analysis |
 | [event_queries.py](src/event_queries.py) | Event analysis |
-| [anamaly_queries.py](src/anamaly_queries.py) | Threshold-based anomaly queries |
+| [anomaly_queries.py](src/anomaly_queries.py) | Threshold-based anomaly queries |
 | [check_indexes.py](src/check_indexes.py) | Inspect indexes |
 | [dashboard.py](src/dashboard.py) | Terminal dashboard |
 | [ascii_plot.py](src/ascii_plot.py) | Altitude visualization |
